@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agentscope-springboot-mvp
+
+agentscope:
+  mvp:
+    # 可选: openai (兼容所有 OpenAI 协议接口，如 DeepSeek / 硅基流动 / OneAPI / 通义兼容模式) 或 dashscope
+    provider: ${AGENT_PROVIDER:openai}
+    # api-key: ${OPENAI_API_KEY:}
+    # base-url: ${OPENAI_BASE_URL:https://api.siliconflow.cn/v1}
+    # model-name: ${AGENT_MODEL:Qwen/Qwen3-8B}
+
+
+
+
+   
+    max-iters: 8
+    # 需要触发 HITL 人工审批确认的高危工具名列表
+    sensitive-tools:
+      - submit_refund
+      - send_notification
+    # 可选的外部 Skill 目录（用于运行时动态新增/加载本地 SKILL.md）
+    external-skills-dir: ./custom-skills

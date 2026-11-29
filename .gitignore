@@ -12,3 +12,4 @@ pyRTC/models/tts
 __pycache__
 .env
 pyRTC/**/*.wav
+target

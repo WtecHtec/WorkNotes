@@ -58,3 +58,4 @@
 65. capnweb-gadget-mvp -- [capnweb 最小执行](./capnweb-gadget-mvp)
 66. cordis-mvp -- [cordis 插件系统最小执行](./cordis-mvp)
 67. RubiksCube -- [魔方虚拟加蓝牙同步](./RubiksCube/)
+68. agentscope-springboot-mvp -- [agentscope java 案例](./agentscope-springboot-mvp/)

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgentScope Java MVP · Skill + Tool + HITL</title>
+    <style>
+        :root {
+            --bg: #f6f8fb;
+            --panel: #ffffff;
+            --border: #e5e9f0;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warn: #d97706;
+            --warn-bg: #fffbeb;
+            --ok: #059669;
+            --ok-bg: #ecfdf5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            overflow-y: auto;
+            gap: 16px;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand p {
+            margin: 4px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .status-card {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 12px;
+            background: #f9fafb;
+        }
+        .status-ok { color: var(--ok); font-weight: 600; }
+        .status-warn { color: var(--danger); font-weight: 600; }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+        .btn-mini {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            color: var(--primary);
+        }
+        .btn-mini:hover { background: #eff6ff; }
+        .list { display: flex; flex-direction: column; gap: 8px; }
+        .item-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            background: #fff;
+        }
+        .item-card.clickable { cursor: pointer; }
+        .item-card.clickable:hover { border-color: var(--primary); }
+        .item-card.active { border-color: var(--primary); background: #eff6ff; }
+        .item-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+        .item-desc {
+            color: var(--muted);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-allow { background: var(--ok-bg); color: var(--ok); }
+        .badge-hitl { background: var(--warn-bg); color: var(--warn); }
+        .badge-skill { background: #eff6ff; color: var(--primary); }
+        .prompt-chip {
+            text-align: left;
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px dashed #cbd5e1;
+            background: #f8fafc;
+            cursor: pointer;
+            color: var(--text);
+        }
+        .prompt-chip:hover { border-color: var(--primary); background: #eff6ff; }
+
+        /* Main Chat */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        .topbar {
+            height: 54px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 780px;
+        }
+        .msg-row.user { align-self: flex-end; align-items: flex-end; }
+        .msg-row.agent { align-self: flex-start; align-items: flex-start; width: 100%; }
+        .bubble {
+            padding: 12px 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .msg-row.user .bubble {
+            background: var(--primary);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .msg-row.agent .bubble {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+        .trace-box {
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            width: 100%;
+        }
+        .trace-box summary { cursor: pointer; font-weight: 600; color: #475569; }
+        .trace-line { margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+
+        /* HITL Confirm Card */
+        .hitl-card {
+            margin-top: 10px;
+            width: 100%;
+            background: var(--warn-bg);
+            border: 1px solid #fcd34d;
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+        .hitl-title {
+            font-weight: 700;
+            color: #92400e;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .hitl-tool {
+            background: #fff;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .hitl-tool label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .hitl-tool textarea {
+            width: 100%;
+            min-height: 76px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px;
+            resize: vertical;
+        }
+        .hitl-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .hitl-actions input {
+            flex: 1;
+            min-width: 180px;
+            padding: 7px 10px;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-approve { background: var(--ok); color: #fff; }
+        .btn-approve:hover { opacity: 0.92; }
+        .btn-reject { background: var(--danger); color: #fff; }
+        .btn-reject:hover { opacity: 0.92; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Composer */
+        .composer {
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+            padding: 14px 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .composer input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+        .composer input:focus { border-color: var(--primary); }
+        .composer button {
+            padding: 0 20px;
+            border-radius: 10px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .composer button:hover { background: var(--primary-hover); }
+        .composer button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            width: 520px;
+            max-width: 92vw;
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .modal h3 { margin: 0; font-size: 15px; }
+        .modal input, .modal textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .modal textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="brand">
+        <h1>🤖 AgentScope Java MVP</h1>
+        <p>Spring Boot + SkillBox + Toolkit + HITL</p>
+    </div>
+
+    <div class="status-card" id="healthCard">正在检查模型配置...</div>
+
+    <div>
+        <div class="section-header">
+            <span class="section-title">历史会话 (内存回显)</span>
+            <button class="btn-mini" onclick="createNewSession()">+ 新建会话</button>
+        </div>
+        <div class="list" id="sessionList"></div>
+    </div>
+
+    <div>
+        <div class="section-header">
+            <span class="section-title">已加载 Skills (SkillBox)</span>
+            <button class="btn-mini" onclick="openSkillModal()">+ 新增 Skill</button>
+        </div>
+        <div class="list" id="skillList"></div>
+    </div>
+
+    <div>
+        <div class="section-header">
+            <span class="section-title">注册工具 (Toolkit)</span>
+        </div>
+        <div class="list" id="toolList"></div>
+    </div>
+
+    <div>
+        <div class="section-header">
+            <span class="section-title">快速体验用例</span>
+        </div>
+        <div class="list">
+            <button class="prompt-chip" onclick="usePrompt('帮我列出当前系统里的所有订单')">
+                1. 只读 Tool：列出所有订单
+            </button>
+            <button class="prompt-chip" onclick="usePrompt('订单 ORD-1001 收到后发现耳机破损，请帮我申请全额退款')">
+                2. Skill + HITL：申请订单 ORD-1001 退款
+            </button>
+            <button class="prompt-chip" onclick="usePrompt('帮我查一下订单 ORD-1002，然后通过 SMS 通知客户物流已发出')">
+                3. Skill + HITL：查单并发送客户通知
+            </button>
+        </div>
+    </div>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div>当前会话：<code id="sessionLabel"></code></div>
+        <button class="btn-mini" onclick="resetSession()">重置会话</button>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="msg-row agent">
+            <div class="bubble">你好！我是基于 <b>AgentScope Java</b> 构建的企业订单助手。
+我可以按需加载右侧的 <b>Skill</b>、调用 <b>Tool</b> 查询订单，并在执行退款/对外通知前触发 <b>HITL 人工审批确认卡片</b>。
+你可以直接点击左侧“快速体验用例”开始测试。</div>
+        </div>
+    </div>
+
+    <form class="composer" onsubmit="sendMessage(event)">
+        <input id="chatInput" type="text" placeholder="输入消息，例如：帮我给订单 ORD-1001 申请退款..." autocomplete="off" />
+        <button id="sendBtn" type="submit">发送</button>
+    </form>
+</main>
+
+<!-- 动态新增 Skill 弹窗 -->
+<div class="modal-backdrop" id="skillModal">
+    <div class="modal">
+        <h3>动态加载新 Skill（写入 SkillBox）</h3>
+        <input id="skillName" placeholder="Skill 名称（英文/短横线，如 vip-upgrade）" />
+        <input id="skillDesc" placeholder="Skill 描述（模型据此判断是否按需加载）" />
+        <textarea id="skillContent" placeholder="# Skill SOP 正文（Markdown）&#10;1. 先调用 query_order ..."></textarea>
+        <div class="modal-footer">
+            <button class="btn-mini" onclick="closeSkillModal()">取消</button>
+            <button class="btn btn-approve" onclick="submitSkill()">注册并加载</button>
+        </div>
+    </div>
+</div>
+
+<!-- 查看 Skill 正文弹窗 -->
+<div class="modal-backdrop" id="skillViewModal">
+    <div class="modal">
+        <h3 id="viewSkillTitle">Skill 详情</h3>
+        <textarea id="viewSkillBody" readonly style="min-height: 240px;"></textarea>
+        <div class="modal-footer">
+            <button class="btn-mini" onclick="document.getElementById('skillViewModal').classList.remove('open')">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SESSION_STORAGE_KEY = "agentscope_mvp_session_id";
+    let sessionId = localStorage.getItem(SESSION_STORAGE_KEY) || generateSessionId();
+    localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+    document.getElementById("sessionLabel").textContent = sessionId;
+
+    function generateSessionId() {
+        return "sess-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    async function init() {
+        await Promise.all([loadHealth(), loadSkills(), loadTools(), loadSessions()]);
+        await loadSessionHistory(sessionId);
+    }
+
+    async function loadSessions() {
+        try {
+            const res = await fetch("/api/sessions");
+            const sessions = await res.json();
+            const container = document.getElementById("sessionList");
+            container.innerHTML = "";
+            if (!sessions || sessions.length === 0) {
+                container.innerHTML = `<div class="item-desc">暂无历史会话，发送消息后自动记录</div>`;
+                return;
+            }
+            sessions.forEach(s => {
+                const el = document.createElement("div");
+                el.className = "item-card clickable" + (s.sessionId === sessionId ? " active" : "");
+                el.innerHTML = `
+                    <div class="item-head">
+                        <span>${escapeHtml(s.title)}</span>
+                        ${s.hasPendingHitl ? `<span class="badge badge-hitl">待审批</span>` : `<span class="badge badge-allow">${s.messageCount}条</span>`}
+                    </div>
+                    <div class="item-desc">${escapeHtml(s.sessionId)} · ${escapeHtml(s.updatedAt)}</div>
+                `;
+                el.onclick = () => switchSession(s.sessionId);
+                container.appendChild(el);
+            });
+        } catch (e) {
+            console.warn("loadSessions failed", e);
+        }
+    }
+
+    async function switchSession(targetSessionId) {
+        sessionId = targetSessionId;
+        localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+        document.getElementById("sessionLabel").textContent = sessionId;
+        await Promise.all([loadSessionHistory(sessionId), loadSessions()]);
+    }
+
+    async function loadSessionHistory(targetSessionId) {
+        const box = document.getElementById("messages");
+        try {
+            const res = await fetch(`/api/sessions/${encodeURIComponent(targetSessionId)}/history`);
+            const data = await res.json();
+            box.innerHTML = "";
+            if (!data.messages || data.messages.length === 0) {
+                renderWelcomeMessage();
+                return;
+            }
+            data.messages.forEach(msg => {
+                if (msg.role === "USER") {
+                    appendUserMessage(msg.content);
+                } else {
+                    appendAgentResponse({
+                        status: msg.status,
+                        reply: msg.content,
+                        confirmToken: msg.confirmToken,
+                        hitlDecision: msg.hitlDecision,
+                        pendingTools: msg.pendingTools,
+                        trace: msg.trace
+                    });
+                }
+            });
+        } catch (e) {
+            box.innerHTML = "";
+            renderWelcomeMessage();
+        }
+    }
+
+    function renderWelcomeMessage() {
+        document.getElementById("messages").innerHTML = `
+            <div class="msg-row agent">
+                <div class="bubble">你好！我是基于 <b>AgentScope Java</b> 构建的企业订单助手。
+我可以按需加载左侧的 <b>Skill</b>、调用 <b>Tool</b> 查询订单，并在执行退款/对外通知前触发 <b>HITL 人工审批确认卡片</b>。
+你可以直接点击左侧“快速体验用例”开始测试，刷新页面会自动回显当前会话记录。</div>
+            </div>
+        `;
+    }
+
+    function createNewSession() {
+        sessionId = generateSessionId();
+        localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+        document.getElementById("sessionLabel").textContent = sessionId;
+        renderWelcomeMessage();
+        loadSessions();
+    }
+
+    async function loadHealth() {
+        try {
+            const res = await fetch("/api/health");
+            const data = await res.json();
+            const card = document.getElementById("healthCard");
+            if (data.apiKeyConfigured) {
+                card.innerHTML = `<div class="status-ok">● 模型已就绪</div>
+                    <div>Provider: <b>${escapeHtml(data.provider)}</b> | Model: <b>${escapeHtml(data.model)}</b></div>`;
+            } else {
+                card.innerHTML = `<div class="status-warn">● 未配置 API Key</div>
+                    <div>请设置环境变量 <code>OPENAI_API_KEY</code> 或 <code>DASHSCOPE_API_KEY</code> 后重启服务</div>`;
+            }
+        } catch (e) {
+            document.getElementById("healthCard").textContent = "无法连接后端服务";
+        }
+    }
+
+    async function loadSkills() {
+        const res = await fetch("/api/skills");
+        const skills = await res.json();
+        const container = document.getElementById("skillList");
+        container.innerHTML = "";
+        skills.forEach(s => {
+            const el = document.createElement("div");
+            el.className = "item-card clickable";
+            el.innerHTML = `
+                <div class="item-head">
+                    <span>${escapeHtml(s.name)}</span>
+                    <span class="badge badge-skill">${escapeHtml(s.source)}</span>
+                </div>
+                <div class="item-desc">${escapeHtml(s.description)}</div>
+            `;
+            el.onclick = () => {
+                document.getElementById("viewSkillTitle").textContent = `Skill: ${s.name}`;
+                document.getElementById("viewSkillBody").value = s.content;
+                document.getElementById("skillViewModal").classList.add("open");
+            };
+            container.appendChild(el);
+        });
+    }
+
+    async function loadTools() {
+        const res = await fetch("/api/tools");
+        const tools = await res.json();
+        const container = document.getElementById("toolList");
+        container.innerHTML = "";
+        tools.forEach(t => {
+            const isHitl = t.policy.includes("HITL");
+            const el = document.createElement("div");
+            el.className = "item-card";
+            el.innerHTML = `
+                <div class="item-head">
+                    <code>${escapeHtml(t.name)}</code>
+                    <span class="badge ${isHitl ? 'badge-hitl' : 'badge-allow'}">${escapeHtml(t.policy)}</span>
+                </div>
+                <div class="item-desc">${escapeHtml(t.description)}</div>
+            `;
+            container.appendChild(el);
+        });
+    }
+
+    function usePrompt(text) {
+        document.getElementById("chatInput").value = text;
+        document.getElementById("chatInput").focus();
+    }
+
+    async function sendMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById("chatInput");
+        const text = input.value.trim();
+        if (!text) return;
+
+        appendUserMessage(text);
+        input.value = "";
+        setSending(true);
+
+        try {
+            const res = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sessionId, message: text })
+            });
+            const data = await res.json();
+            appendAgentResponse(data);
+            await loadSessions();
+        } catch (err) {
+            appendAgentResponse({ status: "ERROR", reply: "请求失败：" + err.message, trace: [] });
+        } finally {
+            setSending(false);
+        }
+    }
+
+    async function handleHitlDecision(confirmToken, approved, cardEl) {
+        const buttons = cardEl.querySelectorAll("button");
+        buttons.forEach(b => b.disabled = true);
+
+        const modifiedArgs = {};
+        const textareas = cardEl.querySelectorAll("textarea[data-tool-id]");
+        for (const ta of textareas) {
+            try {
+                modifiedArgs[ta.dataset.toolId] = JSON.parse(ta.value);
+            } catch (err) {
+                alert("参数 JSON 格式错误，请检查后再提交：\n" + err.message);
+                buttons.forEach(b => b.disabled = false);
+                return;
+            }
+        }
+        const commentInput = cardEl.querySelector("input[data-comment]");
+        const comment = commentInput ? commentInput.value.trim() : "";
+
+        setSending(true);
+        try {
+            const res = await fetch("/api/hitl/resume", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    sessionId,
+                    confirmToken,
+                    approved,
+                    modifiedArgs,
+                    comment
+                })
+            });
+            const data = await res.json();
+            cardEl.style.opacity = "0.75";
+            appendAgentResponse(data);
+            await loadSessions();
+        } catch (err) {
+            appendAgentResponse({ status: "ERROR", reply: "恢复执行失败：" + err.message, trace: [] });
+        } finally {
+            setSending(false);
+        }
+    }
+
+    function appendUserMessage(text) {
+        const box = document.getElementById("messages");
+        const row = document.createElement("div");
+        row.className = "msg-row user";
+        row.innerHTML = `<div class="bubble">${escapeHtml(text)}</div>`;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function appendAgentResponse(data) {
+        const box = document.getElementById("messages");
+        const row = document.createElement("div");
+        row.className = "msg-row agent";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = data.reply || "（无内容）";
+        row.appendChild(bubble);
+
+        if (data.status === "NEED_CONFIRM" && data.pendingTools && data.pendingTools.length > 0) {
+            const decision = data.hitlDecision || "PENDING";
+            const card = document.createElement("div");
+            card.className = "hitl-card";
+            const isResolved = decision !== "PENDING";
+            if (isResolved) {
+                card.style.opacity = "0.72";
+            }
+
+            let toolsHtml = data.pendingTools.map(t => `
+                <div class="hitl-tool">
+                    <label>待审批工具：<code>${escapeHtml(t.toolName)}</code>${isResolved ? "" : "（可微调 JSON 参数后批准）"}</label>
+                    <textarea data-tool-id="${escapeHtml(t.toolUseId)}" ${isResolved ? "readonly" : ""}>${escapeHtml(JSON.stringify(t.arguments || {}, null, 2))}</textarea>
+                </div>
+            `).join("");
+
+            const footerHtml = isResolved
+                ? `<div class="hitl-actions"><span class="badge ${decision === 'APPROVED' ? 'badge-allow' : 'badge-hitl'}">${decision === 'APPROVED' ? '✅ 已人工批准' : '❌ 已人工拒绝'}</span></div>`
+                : `<div class="hitl-actions">
+                        <input data-comment placeholder="可选：填写审批备注或拒绝原因..." />
+                        <button class="btn btn-approve">批准执行</button>
+                        <button class="btn btn-reject">拒绝</button>
+                   </div>`;
+
+            card.innerHTML = `
+                <div class="hitl-title">⚠️ HITL 人工审批拦截（Token: ${escapeHtml(data.confirmToken)}）</div>
+                ${toolsHtml}
+                ${footerHtml}
+            `;
+            if (!isResolved) {
+                card.querySelector(".btn-approve").onclick = () => handleHitlDecision(data.confirmToken, true, card);
+                card.querySelector(".btn-reject").onclick = () => handleHitlDecision(data.confirmToken, false, card);
+            }
+            row.appendChild(card);
+        }
+
+        if (data.trace && data.trace.length > 0) {
+            const details = document.createElement("details");
+            details.className = "trace-box";
+            details.innerHTML = `<summary>执行轨迹（${data.trace.length} 步）</summary>` +
+                data.trace.map(t => `<div class="trace-line">[${escapeHtml(t.time)}] <b>${escapeHtml(t.stage)}</b> - ${escapeHtml(t.detail)}</div>`).join("");
+            row.appendChild(details);
+        }
+
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function setSending(loading) {
+        document.getElementById("sendBtn").disabled = loading;
+        document.getElementById("sendBtn").textContent = loading ? "思考中..." : "发送";
+    }
+
+    async function resetSession() {
+        await fetch("/api/sessions/reset", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sessionId })
+        });
+        createNewSession();
+    }
+
+    function openSkillModal() { document.getElementById("skillModal").classList.add("open"); }
+    function closeSkillModal() { document.getElementById("skillModal").classList.remove("open"); }
+
+    async function submitSkill() {
+        const name = document.getElementById("skillName").value.trim();
+        const description = document.getElementById("skillDesc").value.trim();
+        const content = document.getElementById("skillContent").value.trim();
+        if (!name || !description || !content) {
+            alert("请填写完整的 Skill 名称、描述和正文");
+            return;
+        }
+        const res = await fetch("/api/skills", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, description, content })
+        });
+        if (res.ok) {
+            closeSkillModal();
+            document.getElementById("skillName").value = "";
+            document.getElementById("skillDesc").value = "";
+            document.getElementById("skillContent").value = "";
+            await loadSkills();
+            alert("Skill 已热加载到 SkillBox！新建/后续对话将自动感知该技能。");
+        } else {
+            alert("注册失败，请检查输入");
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    init();
+</script>
+</body>
+</html>
